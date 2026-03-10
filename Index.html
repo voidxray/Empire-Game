@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إمبراطورية محمد 2026 👑</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <style>
+        :root { --gold: #f59e0b; --bg: #020617; --card: #1e293b; --err: #ef4444; --win: #10b981; --mod: #a855f7; --sky: #00d4ff; }
+        body { font-family: 'Cairo', sans-serif; background: var(--bg); color: white; margin: 0; direction: rtl; overflow-x: hidden; }
+        .screen { display: none; padding: 20px; min-height: 100vh; flex-direction: column; }
+        .active { display: flex; }
+        .card { background: var(--card); border-radius: 15px; padding: 15px; margin-bottom: 12px; border: 1px solid #334155; text-align: center; }
+        .btn-game { background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid #334155; padding: 12px; border-radius: 12px; color: white; cursor: pointer; font-weight: bold; width: 100%; margin: 5px 0; transition: 0.2s; }
+        .btn-game:active { transform: scale(0.95); }
+        .admin-panel { background: #1e1b4b; border: 2px solid var(--mod); padding: 15px; border-radius: 20px; margin: 15px 0; display: none; }
+        .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        input { width: 90%; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: white; margin: 8px 0; text-align: center; }
+        .exit-btn { background: var(--err); border: none; border-radius: 50%; width: 45px; height: 45px; color: white; cursor: pointer; }
+        
+        /* تصميم لوحة المتصدرين */
+        .leaderboard-box { background: #1a1a2e; border: 2px solid var(--sky); border-radius: 15px; padding: 15px; margin-top: 15px; }
+        .leader-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #334155; font-size: 0.9rem; }
+        .leader-item:last-child { border: none; }
+        .leader-name { color: white; }
+        .leader-score { color: var(--sky); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="scr-login" class="screen active" style="justify-content:center; align-items:center;">
+        <h1 style="color:var(--gold);">👑تثقف v.2</h1>
+        <div class="card" style="width:300px;">
+            <input type="text" id="reg-name" placeholder="اسم المستخدم">
+            <input type="password" id="reg-pass" placeholder="كلمة المرور">
+            <button onclick="auth()" class="btn-game" style="background:var(--gold); color:black;">دخول</button>
+        </div>
+    </div>
+
+    <div id="scr-hub" class="screen">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 id="display-name" onclick="masterLogin()" style="cursor:pointer; color:var(--gold);">الملك محمد 👑</h3>
+            <div id="display-hearts"></div>
+        </div>
+
+        <div id="admin-panel" class="admin-panel">
+            <h4 style="text-align:center; color:var(--mod);">🛠️ لوحة التحكم</h4>
+            <input type="text" id="target-player" placeholder="اسم اللاعب">
+            <div class="admin-grid">
+                <button class="btn-game" style="background:var(--win)" onclick="adminAction('add')">+5000ن</button>
+                <button class="btn-game" style="background:var(--err)" onclick="adminAction('sub')">-5000ن</button>
+                <button id="del-btn" class="btn-game" style="background:#000; border:1px solid red; grid-column: span 2;" onclick="adminAction('del')">حذف الحساب نهائياً 💀</button>
+            </div>
+        </div>
+
+        <div class="card">💰 النقاط: <b id="display-score">0</b></div>
+        
+        <div class="leaderboard-box">
+            <h4 style="text-align: center; color: var(--gold); margin-top: 0;">🏆 المتصدرين أونلاين</h4>
+            <div id="leader-list-content">جاري التحميل...</div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top: 15px;">
+            <button class="btn-game" onclick="nav('scr-shop')">🛒 المتجر</button>
+            <button class="btn-game" onclick="refreshLeaders()">🔄 تحديث</button>
+        </div>
+
+        <h4 style="margin:15px 0 5px 0;">الأقسام 🔓:</h4>
+        <div id="cats-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;"></div>
+    </div>
+
+    <div id="scr-play" class="screen">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <button class="exit-btn" onclick="nav('scr-hub')">X</button>
+            <button id="skip-btn" class="btn-game" style="width:100px; display:none; background:var(--mod); margin:0;" onclick="skipLevel()">تخطي ⚡</button>
+        </div>
+        <div style="text-align:center; margin-top:30px;">
+            <div id="q-progress"></div>
+            <div id="q-text" class="card" style="min-height:100px; display:flex; align-items:center; justify-content:center; font-size:1.2rem;"></div>
+            <div id="options-box"></div>
+        </div>
+    </div>
+
+    <div id="scr-shop" class="screen">
+        <button onclick="nav('scr-hub')" class="btn-game" style="width:80px;">عودة</button>
+        <h2 style="text-align:center;">🛒 المتجر</h2>
+        <div class="card">
+            <p>👮 رتبة مشرف: 100,000ن <button onclick="buy('staff', 100000)">شراء</button></p>
+            <p>🛡️ شيلد: 5,000ن <button onclick="buy('shield', 5000)">شراء</button></p>
+            <p>♾️ قلوب لانهائية: 10,000ن <button onclick="buy('inf', 10000)">شراء</button></p>
+        </div>
+    </div>
+
+<script>
+    const firebaseConfig = { 
+        apiKey: "AIzaSyC7ky4zpbdBQRMWf2zxPoO-1M5Sb-0wrLQ",
+        authDomain: "hallal-game.firebaseapp.com",
+        databaseURL: "https://hallal-game-default-rtdb.firebaseio.com/",
+        projectId: "hallal-game",
+        storageBucket: "hallal-game.firebasestorage.app",
+        messagingSenderId: "803459868313",
+        appId: "1:803459868313:web:e95a28df76c637562eba08"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let user = { name:"", pass:"", score:0, hearts:5, role:"player", hasShield:false, hasInf:false };
+
+    const banks = {
+        "إسلاميات": [
+            {q:"أول الأئمة؟", a:"علي (ع)", w:["حسن","حسين","سجاد"]}, {q:"أين استشهد الحسين؟", a:"كربلاء", w:["نجف","كوفة","شام"]},
+            {q:"كم عدد الأئمة؟", a:"12", w:["10","14","7"]}, {q:"لقب الإمام 8؟", a:"الرضا", w:["هادي","جواد","كاظم"]},
+            {q:"من هي الزهراء؟", a:"فاطمة (ع)", w:["زينب","خديجة","آسيا"]}, {q:"عيد الولاية؟", a:"الغدير", w:["أضحى","فطر","مولد"]},
+            {q:"إمام الزمان؟", a:"المهدي (عج)", w:["صادق","باقر","عسكري"]}, {q:"لقب الإمام 6؟", a:"الصادق", w:["كاظم","هادي","سجاد"]},
+            {q:"أين ولد علي (ع)؟", a:"الكعبة", w:["مدينة","مكة","طائف"]}, {q:"أم المهدي (عج)؟", a:"نرجس", w:["فاطمة","حكيمة","آمنة"]},
+            {q:"بطلة كربلاء؟", a:"زينب (ع)", w:["رقية","سكينة","ليلى"]}, {q:"مرقد علي (ع)؟", a:"النجف", w:["كربلاء","سامراء","مشهد"]}
+        ],
+        "لغة عربية": [
+            {q:"عكس كلمة شجاع؟", a:"جبان", w:["بخيل","قوي","كريم"]}, {q:"جمع كلمة أسد؟", a:"أسود", w:["آساد","أساود","أ+ب"]},
+            {q:"إعراب الفاعل؟", a:"مرفوع", w:["منصوب","مجرور","مجزوم"]}, {q:"مؤسس النحو؟", a:"أبو الأسود", w:["سيبويه","فراهيدي","جاحظ"]},
+            {q:"ما هو المبتدأ؟", a:"اسم في البداية", w:["فعل","حرف","ظرف"]}, {q:"حروف الجر عددها؟", a:"8", w:["5","10","3"]},
+            {q:"معنى الوجيز؟", a:"المختصر", w:["الطويل","الجميل","القديم"]}, {q:"شاعر العرب؟", a:"المتنبي", w:["عنترة","شوقي","حافظ"]},
+            {q:"مفرد شواطئ؟", a:"شاطئ", w:["شط","شاطئة","مشط"]}, {q:"كان وأخواتها؟", a:"ترفع المبتدأ", w:["تنصب المبتدأ","تجر","تجزم"]},
+            {q:"الهمزة في سماء؟", a:"متطرفة", w:["متوسطة","وصل","قطع"]}, {q:"نوع فعل 'ذهب'؟", a:"ماضٍ", w:["مضارع","أمر","مستقبل"]}
+        ],
+        "مجلة لبنان": [
+            {q:"عاصمة لبنان؟", a:"بيروت", w:["طرابلس","صيدا","صور"]}, {q:"شجرة العلم؟", a:"الأرز", w:["نخيل","زيتون","تين"]},
+            {q:"قلعة بعلبك أين؟", a:"البقاع", w:["جنوب","شمال","جبل"]}, {q:"مطربة الأرز؟", a:"فيروز", w:["صباح","نانسي","ماجدة"]},
+            {q:"نهر في صيدا؟", a:"الأولي", w:["ليطاني","عاصي","كلب"]}, {q:"أعلى قمة؟", a:"القرنة السوداء", w:["صنين","حرمون","شيخ"]},
+            {q:"مطار لبنان؟", a:"الحريري", w:["بيروت","رياق","قليعات"]}, {q:"مدينة الحرف؟", a:"جبيل", w:["بيروت","صيدا","صور"]},
+            {q:"أكلة مشهورة؟", a:"تبولة", w:["منسف","كبسة","كسكس"]}, {q:"عملة لبنان؟", a:"الليرة", w:["دولار","دينار","ريال"]},
+            {q:"محافظة جنوبية؟", a:"النبطية", w:["بيروت","زحلة","طرابلس"]}, {q:"لقب لبنان؟", a:"سويسرا الشرق", w:["عروس البحر","وادي الأخضر","أرض الذهب"]}
+        ],
+        "فوازير": [
+            {q:"تذبحه وتبكي؟", a:"البصل", w:["بطيخ","برتقال","موز"]}, {q:"يزيد وينقص؟", a:"العمر", w:["مال","عقل","طول"]},
+            {q:"أسنان ولا يعض؟", a:"المشط", w:["كلب","منشار","أسد"]}, {q:"يكتب ولا يقرأ؟", a:"القلم", w:["كتاب","ورقة","حائط"]},
+            {q:"عين ولا يرى؟", a:"الإبرة", w:["سكين","مطرقة","مسمار"]}, {q:"خال بلا خالة؟", a:"أمي", w:["أختي","جدتي","عمتي"]},
+            {q:"بيت بلا سكان؟", a:"بيت الشعر", w:["قصر","كوخ","فيلا"]}, {q:"يغلي فيجمد؟", a:"البيض", w:["ماء","زيت","حليب"]},
+            {q:"يمشي بلا أرجل؟", a:"السحاب", w:["سيارة","إنسان","هواء"]}, {q:"يتكلم كل اللغات؟", a:"الصدى", w:["مترجم","هاتف","راديو"]},
+            {q:"لا بداية ولا نهاية؟", a:"الدائرة", w:["مربع","خط","مثلث"]}, {q:"ينبض بلا قلب؟", a:"الساعة", w:["سيارة","مذياع","تلفاز"]}
+        ],
+        "تقنية": [
+            {q:"مؤسس أبل؟", a:"ستيف جوبز", w:["بيل غيتس","ماسك","مارك"]}, {q:"نظام سامسونج؟", a:"أندرويد", w:["IOS","ويندوز","ماك"]},
+            {q:"محرك بحث؟", a:"غوغل", w:["ياهو","بينغ","يوتيوب"]}, {q:"لغة الويب؟", a:"HTML", w:["Python","C++","Java"]},
+            {q:"صاحب تسلا؟", a:"ماسك", w:["بيل غيتس","بيزوس","مارك"]}, {q:"اختصار حاسوب؟", a:"PC", w:["VC","RC","TC"]},
+            {q:"صانع بلايستيشن؟", a:"سوني", w:["مايكروسوفت","نينتندو","أبل"]}, {q:"مؤسس فيسبوك؟", a:"مارك", w:["جاك","ماسك","بيل"]},
+            {q:"وحدة تخزين؟", a:"غيغا", w:["فولت","متر","واط"]}, {q:"موقع فيديو؟", a:"يوتيوب", w:["تيك توك","تويتر","لينكد"]},
+            {q:"أول متصفح؟", a:"نتسكيب", w:["كروم","إيدج","سافاري"]}, {q:"اختراع الإنترنت؟", a:"تيم بيرنرز", w:["جوبز","ماسك","بيل"]}
+        ],
+        "سيارات": [
+            {q:"شعار الحصان؟", a:"فيراري", w:["بي ام","مرسيدس","أودي"]}, {q:"بلد تويوتا؟", a:"اليابان", w:["كوريا","ألمانيا","الصين"]},
+            {q:"أسرع سيارة؟", a:"بوغاتي", w:["فيراري","بورش","أستون"]}, {q:"شركة الموستانج؟", a:"فورد", w:["دوج","جي ام","شيفروليه"]},
+            {q:"بلد مرسيدس؟", a:"ألمانيا", w:["إيطاليا","فرنسا","أمريكا"]}, {q:"شركة G-Class؟", a:"مرسيدس", w:["لاندروفر","جيب","تويوتا"]},
+            {q:"سيارة كهربائية؟", a:"تسلا", w:["نيسان","هيونداي","رينو"]}, {q:"أربع حلقات؟", a:"أودي", w:["لكزس","مازدا","سوبارو"]},
+            {q:"بلد هيونداي؟", a:"كوريا", w:["يابان","صين","تايوان"]}, {q:"سيارة إيطالية؟", a:"لمبرجيني", w:["بنتلي","رولز","جاغوار"]},
+            {q:"ماركة الثور؟", a:"لمبرجيني", w:["فيراري","بورش","دودج"]}, {q:"شركة لاند كروزر؟", a:"تويوتا", w:["نيسان","ميتسوبيشي","فورد"]}
+        ],
+        "تاريخ": [
+            {q:"بنى الأهرامات؟", a:"الفراعنة", w:["رومان","يونان","فرس"]}, {q:"فاتح الأندلس؟", a:"طارق", w:["صلاح الدين","خالد","عقبة"]},
+            {q:"اكتشف أمريكا؟", a:"كولومبوس", w:["ماجلان","فاسكو","باتوتا"]}, {q:"قائد حطين؟", a:"صلاح الدين", w:["قطز","بيبرس","عمر"]},
+            {q:"عاصمة الرومان؟", a:"روما", w:["باريس","لندن","أثينا"]}, {q:"انتهت الح ع 2؟", a:"1945", w:["1918","1939","1950"]},
+            {q:"حدائق بابل أين؟", a:"العراق", w:["مصر","سوريا","الأردن"]}, {q:"أول صعود للقمر؟", a:"أرمسترونغ", w:["غاغارين","إيلون","ناسا"]},
+            {q:"مدينة البتراء؟", a:"الأردن", w:["مصر","سوريا","اليمن"]}, {q:"حضارة المايا؟", a:"المكسيك", w:["مصر","إسبانيا","بيرو"]},
+            {q:"بلد الساموراي؟", a:"اليابان", w:["الصين","كوريا","تايلاند"]}, {q:"ناروتو من أي بلد؟", a:"اليابان", w:["صين","كوريا","أمريكا"]}
+        ],
+        "جغرافيا": [
+            {q:"أطول نهر؟", a:"النيل", w:["أمازون","دانوب","فرات"]}, {q:"أكبر محيط؟", a:"الهادئ", w:["أطلسي","هندي","متجمد"]},
+            {q:"أكبر دولة؟", a:"روسيا", w:["صين","كندا","أمريكا"]}, {q:"عاصمة العراق؟", a:"بغداد", w:["بصرة","موصل","أربيل"]},
+            {q:"أصغر دولة؟", a:"الفاتيكان", w:["قطر","البحرين","موناكو"]}, {q:"جبال الإيفيرست؟", a:"هملايا", w:["ألب","أنديز","أطلس"]},
+            {q:"عاصمة فرنسا؟", a:"باريس", w:["لندن","روما","مدريد"]}, {q:"كم عدد القارات؟", a:"7", w:["5","6","8"]},
+            {q:"عاصمة اليابان؟", a:"طوكيو", w:["بكين","سيول","بانكوك"]}, {q:"أين يقع البحر الميت؟", a:"الأردن", w:["مصر","لبنان","مغرب"]},
+            {q:"أكبر صحراء؟", a:"الكبرى", w:["الربع الخالي","غوبي","سيناء"]}, {q:"عاصمة السعودية؟", a:"الرياض", w:["جدة","مكة","دمام"]}
+        ],
+        "رياضة": [
+            {q:"من ميسي؟", a:"كرة قدم", w:["سلة","تنس","سباحة"]}, {q:"عدد لاعبي القدم؟", a:"11", w:["7","9","12"]},
+            {q:"كأس عالم 2022؟", a:"قطر", w:["برازيل","روسيا","فرنسا"]}, {q:"أكثر فوز بالمونديال؟", a:"البرازيل", w:["ألمانيا","إيطاليا","فرنسا"]},
+            {q:"وقت المباراة؟", a:"90د", w:["60د","45د","120د"]}, {q:"النادي الملكي؟", a:"ريال مدريد", w:["برشلونة","يوفي","ميلان"]},
+            {q:"كرة السلة كم؟", a:"5 لاعبين", w:["11","7","6"]}, {q:"لون بطاقة الطرد؟", a:"أحمر", w:["أصفر","أزرق","أخضر"]},
+            {q:"أين ولدت القدم؟", a:"إنجلترا", w:["برازيل","إيطاليا","ألمانيا"]}, {q:"هداف البرتغال؟", a:"رونالدو", w:["فيغو","ناني","جोटा"]},
+            {q:"رياضة المضرب؟", a:"تنس", w:["قدم","سلة","طائرة"]}, {q:"أكبر ملعب؟", a:"رونغرادو", w:["كامب نو","ماراكانا","برنابيو"]}
+        ],
+        "كيمياء": [
+            {q:"رمز الماء؟", a:"H2O", w:["CO2","O2","NaCl"]}, {q:"رمز الذهب؟", a:"Au", w:["Ag","Fe","Cu"]},
+            {q:"غاز الاشتعال؟", a:"أكسجين", w:["نيتروجين","هيدروجين","هيليوم"]}, {q:"رمز ملح الطعام؟", a:"NaCl", w:["HCl","NaOH","KOH"]},
+            {q:"أصلب مادة؟", a:"الألماس", w:["حديد","ذهب","نحاس"]}, {q:"رمز الحديد؟", a:"Fe", w:["F","Ir","H"]},
+            {q:"غاز التنفس؟", a:"أكسجين", w:["CO2","هيليوم","نيون"]}, {q:"أخف عنصر؟", a:"هيدروجين", w:["هيليوم","ليثيوم","كربون"]},
+            {q:"رمز الفضة؟", a:"Ag", w:["Au","Pb","Si"]}, {q:"غليان الماء؟", a:"100م", w:["90م","120م","80م"]},
+            {q:"رمز النحاس؟", a:"Cu", w:["Ca","Cr","Co"]}, {q:"عنصر العضوي؟", a:"كربون", w:["حديد","نيتروجين","كبريت"]}
+        ],
+        "بيولوجي": [
+            {q:"وحدة البناء؟", a:"الخلية", w:["نسيج","عضو","جهاز"]}, {q:"عظام الإنسان؟", a:"206", w:["300","150","210"]},
+            {q:"أكبر عضو؟", a:"الجلد", w:["كبد","دماغ","رئة"]}, {q:"يضخ الدم؟", a:"القلب", w:["كلية","معدة","كبد"]},
+            {q:"قلوب الأخطبوط؟", a:"3", w:["1","2","4"]}, {q:"هرمون السكر؟", a:"أنسولين", w:["نمو","أدرينالين","تستوستيرون"]},
+            {q:"المعطي العام؟", a:"O", w:["A","B","AB"]}, {q:"صبغة النبات؟", a:"كلوروفيل", w:["ميلانين","هيموجلوبين","أكسجين"]},
+            {q:"عظمة الأذن؟", a:"الركاب", w:["فخذ","جمجمة","ضلع"]}, {q:"غاز الزفير؟", a:"CO2", w:["O2","N2","He"]},
+            {q:"توازن الجسم؟", a:"الأذن الداخلية", w:["مخ","عين","قدم"]}, {q:"أين يتم الهضم? ", a:"المعدة", w:["قلب","رئة","مخ"]}
+        ],
+        "علوم": [
+            {q:"الكوكب الأحمر؟", a:"المريخ", w:["مشتري","زهرة","عطارد"]}, {q:"مركز المجموعة؟", a:"الشمس", w:["أرض","قمر","ثقب"]},
+            {q:"أقرب كوكب؟", a:"عطارد", w:["زهرة","مريخ","نبتون"]}, {q:"أكبر كوكب؟", a:"المشتري", w:["زحل","أرض","أورانوس"]},
+            {q:"سرعة الضوء؟", a:"300 ألف كم", w:["100 ألف","مليون","50 ألف"]}, {q:"مكتشف الجاذبية؟", a:"نيوتن", w:["أينشتاين","غاليلو","تسلا"]},
+            {q:"حالات المادة؟", a:"3 (صلب سائل غاز)", w:["2","4","5"]}, {q:"تحول السائل لغاز؟", a:"تبخر", w:["تجمد","انصهار","تكاثف"]},
+            {q:"أكبر الحيوانات؟", a:"الحوت الأزرق", w:["فيل","ديناصور","قرش"]}, {q:"عمر الأرض؟", a:"4.5 مليار", w:["مليون","مليار","100 ألف"]},
+            {q:"القمر يدور حول؟", a:"الأرض", w:["شمس","مريخ","نبتون"]}, {q:"يسبب الزلازل؟", a:"تكتونية الصفائح", w:["براكين","رياح","أمطار"]}
+        ],
+        "فضاء": [
+            {q:"أول رائد فضاء؟", a:"غاغارين", w:["أرمسترونغ","ماسك","باز"]}, {q:"كوكب له حلقات؟", a:"زحل", w:["مشتري","أرض","مريخ"]},
+            {q:"مجرتنا اسمها؟", a:"درب التبانة", w:["أندروميدا","سديم","سحابة"]}, {q:"نجم المجموعة؟", a:"الشمس", w:["سهيل","الشعرى","الثريا"]},
+            {q:"كوكب الصباح؟", a:"الزهرة", w:["عطارد","مريخ","أرض"]}, {q:"أبرد كوكب؟", a:"نبتون", w:["أورانوس","زحل","زهرة"]},
+            {q:"الثقب الأسود؟", a:"جاذبية هائلة", w:["نجم ميت","كوكب منهار","غبار"]}, {q:"يوم الأرض؟", a:"24 ساعة", w:["12","48","20"]},
+            {q:"أبعد كوكب؟", a:"نبتون", w:["بلوتو","أورانوس","زحل"]}, {q:"أول قمر صناعي؟", a:"سبوتنيك", w:["ناسا","عربسات","نايل"]},
+            {q:"تلسكوب شهير؟", a:"هابل", w:["ويب","نيوتن","غاليلو"]}, {q:"الشهب هي؟", a:"صخور محترقة", w:["نجوم تقع","كواكب","غاز"]}
+        ],
+        "إنجليزي": [
+            {q:"Opposite of Big?", a:"Small", w:["Tall","Long","Fat"]}, {q:"Plural of Cat?", a:"Cats", w:["Cates","Catis","Caties"]},
+            {q:"Meaning of Book?", a:"كتاب", w:["قلم","مدرسة","مكتب"]}, {q:"What is 'Red'?", a:"Color", w:["Food","Job","Animal"]},
+            {q:"Past of 'Eat'?", a:"Ate", w:["Eaten","Eating","Eats"]}, {q:"Sun is a ___?", a:"Star", w:["Planet","Moon","Car"]},
+            {q:"Who is a Doctor?", a:"Helps sick", w:["Teaches","Fly plane","Drive"]}, {q:"10 + 2 = ?", a:"Twelve", w:["Two","Ten","Twenty"]},
+            {q:"Opposite of Hot?", a:"Cold", w:["Warm","Wet","Dry"]}, {q:"Apple is a ___?", a:"Fruit", w:["Meat","Color","Milk"]},
+            {q:"Plural of Child?", a:"Children", w:["Childs","Childes","Childen"]}, {q:"Meaning of 'Run'?", a:"يركض", w:["يمشي","يقفز","ينام"]}
+        ]
+    };
+
+    function auth() {
+        let n = document.getElementById('reg-name').value.trim();
+        let p = document.getElementById('reg-pass').value.trim();
+        if(!n || !p) return;
+        db.ref('v2026/users/'+n).once('value', s => {
+            if(s.exists() && s.val().pass !== p) return alert("خطأ في الباسورد!");
+            user = s.exists() ? s.val() : { name:n, pass:p, score:0, hearts:5, role:"player", hasShield:false, hasInf:false };
+            db.ref('v2026/users/'+n).set(user);
+            db.ref('v2026/users/'+n).on('value', snap => { if(snap.val()) { user = snap.val(); updateUI(); } });
+            nav('scr-hub');
+            refreshLeaders();
+        });
+    }
+
+    function updateUI() {
+        let prefix = user.role==='owner'?'👑 ':user.role==='staff'?'👮 ':'';
+        document.getElementById('display-name').innerText = prefix + user.name;
+        document.getElementById('display-score').innerText = user.score.toLocaleString();
+        document.getElementById('display-hearts').innerText = user.hasInf ? "♾️" : "❤️".repeat(user.hearts);
+        let p = document.getElementById('admin-panel');
+        if(user.role === 'owner' || user.role === 'staff') {
+            p.style.display = 'block';
+            document.getElementById('del-btn').style.display = (user.role==='owner'?'block':'none');
+            if(user.role === 'owner') document.getElementById('skip-btn').style.display = 'block';
+        } else { p.style.display = 'none'; }
+        renderCats();
+    }
+
+    function refreshLeaders() {
+        db.ref('v2026/users').orderByChild('score').limitToLast(10).once('value', s => {
+            let html = ""; let arr = [];
+            s.forEach(p => { arr.push({n: p.key, s: p.val().score}); });
+            arr.reverse().forEach((x, i) => {
+                html += `<div class="leader-item"><span class="leader-name">${x.n} #${i+1}</span><span class="leader-score">${x.s.toLocaleString()}</span></div>`;
+            });
+            document.getElementById('leader-list-content').innerHTML = html;
+        });
+    }
+
+    function renderCats() {
+        document.getElementById('cats-grid').innerHTML = Object.keys(banks).map(c => 
+            `<button class="btn-game" onclick="startSection('${c}')">${c}</button>`).join('');
+    }
+
+    function startSection(c) {
+        if(!user.hasInf && user.hearts <= 0) return alert("القلوب انتهت!");
+        user.currentCat = c; user.subStep = 0; nav('scr-play'); showQ();
+    }
+
+    function showQ() {
+        let qData = banks[user.currentCat][user.subStep];
+        document.getElementById('q-progress').innerText = `${user.currentCat} | ${user.subStep + 1} / 12`;
+        document.getElementById('q-text').innerText = qData.q;
+        let opts = [qData.a, ...qData.w].sort(() => Math.random() - 0.5);
+        document.getElementById('options-box').innerHTML = opts.map(o => `<button class="btn-game" onclick="answer('${o}', '${qData.a}')">${o}</button>`).join('');
+    }
+
+    function answer(ans, correct) {
+        if(ans === correct) {
+            user.score += 10; // نظام النقاط المحدث (10 نقاط)
+            user.subStep++;
+            if(user.subStep >= 12) { alert("تم إنهاء القسم بنجاح! +10 نقاط"); nav('scr-hub'); } else showQ();
+        } else {
+            if(!user.hasInf) user.hearts--;
+            if(!user.hasShield) user.subStep = 0;
+            if(!user.hasInf && user.hearts <= 0) nav('scr-hub'); else showQ();
+        }
+        save();
+        refreshLeaders();
+    }
+
+    function skipLevel() { user.subStep++; if(user.subStep >= 12) nav('scr-hub'); else showQ(); }
+
+    function buy(it, cost) {
+        if(user.score >= cost) {
+            user.score -= cost;
+            if(it==='staff') user.role='staff';
+            if(it==='inf') user.hasInf=true;
+            if(it==='shield') user.hasShield=true;
+            save(); alert("تم الشراء ✅");
+        } else alert("نقاطك قليلة!");
+    }
+
+    function masterLogin() {
+        if(prompt("كود المالك:") === "MOHAMMAD_BOSS") { user.role = "owner"; save(); }
+    }
+
+    function adminAction(type) {
+        let t = document.getElementById('target-player').value.trim();
+        if(!t) return;
+        db.ref('v2026/users/'+t).once('value', s => {
+            if(!s.exists()) return alert("اللاعب غير موجود");
+            if(type==='del' && user.role === 'owner') { if(confirm("حذف " + t + "؟")) db.ref('v2026/users/'+t).remove(); }
+            else {
+                let d = s.val();
+                if(type==='add') d.score += 5000;
+                if(type==='sub') d.score = Math.max(0, d.score - 5000);
+                db.ref('v2026/users/'+t).update(d);
+            }
+            alert("تم تنفيذ الإجراء ✅");
+        });
+    }
+
+    function save() { db.ref('v2026/users/'+user.name).update(user); }
+    function nav(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+</script>
+</body>
+</html>
